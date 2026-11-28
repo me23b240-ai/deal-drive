@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildDecisions, type DecisionSnapshot } from "@/lib/domain/decisions";
 import { evaluateInitiative, type InitiativeRules } from "@/lib/domain/initiatives";
 import { validateRuleJson } from "@/lib/domain/rules-engine";
-import { introMetrics, mouLagMax, offerMetrics, type DealLite, type ItemLite } from "@/lib/model/metrics-v2";
+import { introCounts, introMetrics, mouLagMax, offerMetrics, type DealLite, type ItemLite } from "@/lib/model/metrics-v2";
 import { GATES, INITIATIVES } from "@/lib/seed/constants/saarang-bets";
 
 const rulesOf = (code: string): InitiativeRules => {
@@ -53,6 +53,18 @@ describe("new metrics", () => {
     expect(m.bundle_share).toBeUndefined();
     expect(m.avg_proposed_inr).toBeUndefined();
     expect(m.prefest_share).toBeUndefined();
+  });
+  it("counts intro asks as rows and gives as rows marked given", () => {
+    expect(introCounts([])).toEqual({ asks: 0, given: 0 });
+    expect(introCounts([{ given: true }, { given: false }, { given: null }, {}, { given: true }])).toEqual({ asks: 5, given: 2 });
+    const c = introCounts([{ given: true }, { given: true }, { given: false }, { given: false }]);
+    expect(introMetrics(c.asks, c.given).metrics.intro_yield).toBeCloseTo(0.5, 9);
+  });
+  it("counts intro asks as rows and gives as rows marked given", () => {
+    expect(introCounts([])).toEqual({ asks: 0, given: 0 });
+    expect(introCounts([{ given: true }, { given: false }, { given: null }, {}, { given: true }])).toEqual({ asks: 5, given: 2 });
+    const c = introCounts([{ given: true }, { given: true }, { given: false }, { given: false }]);
+    expect(introMetrics(c.asks, c.given).metrics.intro_yield).toBeCloseTo(0.5, 9);
   });
   it("computes intro yield only when there are asks", () => {
     expect(introMetrics(0, 0).metrics.intro_yield).toBeUndefined();

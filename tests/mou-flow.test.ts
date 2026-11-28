@@ -3,13 +3,14 @@ import { legalNextStatuses } from "@/lib/domain/crm-rules";
 import { dealTotals, defaultProformaDue } from "@/lib/domain/mou-flow";
 
 describe("mou flow helpers", () => {
-  it("totals a slab with in-kind and a discount line", () => {
+  it("keeps cash, in-kind goodies and cost avoided as three numbers", () => {
     const t = dealTotals([
-      { category: "Package", qty: 1, unitPriceInr: 600_000, inKind: false },
-      { category: "Custom", qty: 2, unitPriceInr: 10_000, inKind: true },
-      { category: "Discount", qty: 1, unitPriceInr: 20_000, inKind: false },
+      { category: "Package", priceInr: 600_000, paidIn: "cash" },
+      { category: "Custom", priceInr: 20_000, paidIn: "kind_goodies" },
+      { category: "Custom", priceInr: 30_000, paidIn: "kind_cost_offset" },
+      { category: "Discount", priceInr: 50_000, paidIn: "cash" },
     ]);
-    expect(t).toEqual({ count: 2, totalInr: 600_000, inKindInr: 20_000, cashInr: 580_000, discountInr: 20_000 });
+    expect(t).toEqual({ count: 3, totalInr: 600_000, cashInr: 550_000, inKindInr: 20_000, costAvoidedInr: 30_000, discountInr: 50_000 });
   });
   it("puts the proforma due date a week before the fest, never before the MoU date", () => {
     expect(defaultProformaDue("2027-01-20", "2026-12-10")).toBe("2027-01-13");

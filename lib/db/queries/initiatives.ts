@@ -4,7 +4,7 @@ import { toIstDate } from "../../domain/bizdays";
 import { dateNum, isRuleJson, type Metrics, type RuleJson } from "../../domain/rules-engine";
 import { evaluateInitiative, type InitiativeRules } from "../../domain/initiatives";
 import { dealDeskMetrics, experimentArms, laneMetrics, type Experiment, type MetricSet } from "../../model/derive";
-import { engineMetrics, introMetrics, mergeSets, mouLagMax, offerMetrics, type DealLite, type ItemLite } from "../../model/metrics-v2";
+import { engineMetrics, introCounts, introMetrics, mergeSets, mouLagMax, offerMetrics, type DealLite, type ItemLite } from "../../model/metrics-v2";
 import { getHolidays } from "./holidays";
 import { fetchAll, num } from "./page";
 import { getBrandRows } from "./plan";
@@ -31,7 +31,7 @@ const asRule = (value: unknown): RuleJson | null => (isRuleJson(value) ? value :
 /** The five bets with their live badge. Rules come from campaigns.scale_rule / change_rule / stop_rule. */
 export async function getInitiativeStatuses(ctx: Ctx): Promise<InitiativeStatus[]> {
   requireHead(ctx);
-  const [campaigns, funnel, desk, brands, drafts, events, deals, items, asks, gives, cands, holidays] = await Promise.all([
+  const [campaigns, funnel, desk, brands, drafts, events, deals, items, intros, cands, holidays] = await Promise.all([
     fetchAll<Row>("campaigns", "id, source_id, name, scale_rule, change_rule, stop_rule", { event_id: ctx.eventId, kind: "initiative" }),
     getInitiativeFunnel(ctx),
     getDealDesk(ctx),
@@ -40,8 +40,8 @@ export async function getInitiativeStatuses(ctx: Ctx): Promise<InitiativeStatus[
     fetchAll<Row>("status_events", "brand_id, to_status", { event_id: ctx.eventId }),
     fetchAll<Row>("deals", "id, stage, proposed_value_inr, signed_cash_inr, payment_terms, mou_sent_at, mou_signed_at, stage_changed_at", { event_id: ctx.eventId }),
     fetchAll<Row>("deal_items", "deal_id, is_ugc, category", {}),
-    fetchAll<Row>("activities", "id", { event_id: ctx.eventId, event_type: "intro_ask" }),
-    fetchAll<Row>("activities", "id", { event_id: ctx.eventId, event_type: "intro_given" }),
+    fetchAll<Row>("intros", "given", { event_id: ctx.eventId }),
+    
     fetchAll<Row>("lead_candidates", "status", { event_id: ctx.eventId }),
     getHolidays(ctx.eventId),
   ]);
@@ -94,7 +94,7 @@ export async function getInitiativeStatuses(ctx: Ctx): Promise<InitiativeStatus[
     } else if (code === "bet-3") {
       set = offerMetrics(dealRows, itemRows, deadline, today);
     } else if (code === "bet-4") {
-      set = mergeSets(lane, introMetrics(asks.length, gives.length));
+      set = mergeSets(lane, introMetrics(introCounts(intros).asks, introCounts(intros).given));
     } else if (code === "bet-5") {
       const ids = new Set(brands.filter((b) => b.initiative_id === campaignId).map((b) => b.id));
       experiment = experimentArms(ids, draftRows, eventRows);

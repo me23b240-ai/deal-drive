@@ -19,6 +19,7 @@ import { getChannelFunnel, getDealDesk, getNeedsUpdate, getWarmthFunnel } from "
 import { getTeamWeekSummary, getWeeklyStrip } from "@/lib/db/queries/weekly";
 import { COORDINATOR_TOOLS } from "@/lib/ai/tool-specs";
 import { proposeFollowUp, proposeNudge, proposeTask } from "@/lib/ai/actions";
+import { runExtraTool } from "@/lib/ai/tool-impl-extra";
 
 type Args = Record<string, unknown>;
 export type ToolResult = { ok: true; data: unknown } | { ok: false; error: string };
@@ -266,8 +267,11 @@ async function dispatch(ctx: Ctx, name: string, a: Args): Promise<unknown> {
       return proposeFollowUp(ctx, a);
     case "propose_nudge_deal":
       return proposeNudge(ctx, a);
-    default:
+    default: {
+      const extra = await runExtraTool(ctx, name, a);
+      if (extra.handled) return enrich(extra.data);
       throw new ValidationError(`Unknown tool ${name}.`);
+    }
   }
 }
 

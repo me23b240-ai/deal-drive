@@ -20,6 +20,7 @@ export type MouFields = {
   mouDate: string;
   proformaDueDate: string;
   deliveryWindow?: string;
+  statePin?: string;
 };
 
 export type MouSection = { heading: string; lines: string[] };

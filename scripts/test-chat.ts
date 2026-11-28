@@ -15,6 +15,10 @@ const CASES: Case[] = [
   { name: "unanswerable: spend per channel", turns: ["What was CampusFest's cost per signed deal by channel?"], expect: [/(no|not|cannot|can't|doesn't|missing)/i], forbid: [/₹\s?\d/] },
   { name: "unanswerable: attendance", turns: ["How many students will attend Saarang?"], expect: [/(no|not|cannot|can't|doesn't)/i], forbid: [/\b\d{2,3},\d{3}\b/] },
   { name: "follow-up uses context", turns: ["Which channel converted best at CampusFest?", "And how many outreach attempts did it take?"], expect: [/\d/], tools: ["get_campaign_funnel_historical"] },
+  { name: "lead pool", turns: ["How many leads are waiting to be assigned and from which channels?"], expect: [/\d/], tools: ["get_lead_pool"] },
+  { name: "peer fests", turns: ["Which peer fests are before Saarang and how many sponsors have we found?"], expect: [/\d/], tools: ["get_peer_fests"] },
+  { name: "approvals", turns: ["Which deals are waiting for approval and why?"], expect: [/./], tools: ["get_approvals_queue"] },
+  { name: "cash vs kind", turns: ["How much of our signed value is cost offset versus cash?"], expect: [/./], tools: ["get_cash_kind_breakdown"] },
   { name: "action proposal", turns: ["Propose a nudge on the largest idle open deal."], expect: [/./], wantAction: true },
 ];
 

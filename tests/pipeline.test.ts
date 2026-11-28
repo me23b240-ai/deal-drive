@@ -6,7 +6,7 @@ import { checkDealMove, pipelineStep, validateConversion } from "@/lib/domain/pi
 import { dmFollowUpDate, sequenceTasks } from "@/lib/domain/sequence";
 import { evaluateSlab, type SlabInput, type SlabItem } from "@/lib/domain/slab";
 
-const item = (over: Partial<SlabItem> = {}): SlabItem => ({ name: "Banner", qty: 1, unitPriceInr: 100_000, inKind: false, isCustom: false, priceMinInr: 80_000, soldElsewhere: false, ...over });
+const item = (over: Partial<SlabItem> = {}): SlabItem => ({ name: "Banner", qty: 1, unitPriceInr: 100_000, paidIn: "cash", costOffsetCategory: null, isCustom: false, priceMinInr: 80_000, soldElsewhere: false, ...over });
 const slab = (over: Partial<SlabInput> = {}): SlabInput => ({
   items: [item()], discountInr: 0, terms: "100_0", today: "2026-12-01", sector: null, competing: [],
   settings: { exclusiveSectors: [], earlyBirdDeadline: null, earlyBirdPct: null }, ...over,
@@ -59,9 +59,9 @@ describe("slab guards", () => {
     expect(r.termsStatus).toBe("pending_approval");
   });
   it("caps in-kind at 5% of the deal", () => {
-    const over = evaluateSlab(slab({ items: [item(), item({ name: "Goodies", inKind: true, isCustom: true, priceMinInr: null, unitPriceInr: 10_000 })] }));
+    const over = evaluateSlab(slab({ items: [item(), item({ name: "Goodies", paidIn: "kind_goodies", isCustom: true, priceMinInr: null, unitPriceInr: 10_000 })] }));
     expect(over.flags.map((f) => f.code)).toContain("in_kind_cap");
-    const fine = evaluateSlab(slab({ items: [item(), item({ name: "Goodies", inKind: true, isCustom: true, priceMinInr: null, unitPriceInr: 5_000 })] }));
+    const fine = evaluateSlab(slab({ items: [item(), item({ name: "Goodies", paidIn: "kind_goodies", isCustom: true, priceMinInr: null, unitPriceInr: 5_000 })] }));
     expect(fine.flags.map((f) => f.code)).not.toContain("in_kind_cap");
   });
   it("blocks bundle discounts before 14 Dec 2026", () => {

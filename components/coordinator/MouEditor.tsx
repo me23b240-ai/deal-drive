@@ -51,9 +51,9 @@ export function MouEditor({ state, locked }: { state: MouState; locked: boolean 
   async function sign() {
     setError(null);
     setInfo(null);
-    const res = await run<{ paymentsCreated: number; warnings: string[] }>("/api/crm/mou/signed", "POST", { brandId: state.brand.id, signedOn }, "Deal closed", { silentError: true });
+    const res = await run<{ paymentsCreated: number; checklistRows: number; warnings: string[] }>("/api/crm/mou/signed", "POST", { brandId: state.brand.id, signedOn }, "Deal closed", { silentError: true });
     if (!res.ok) setError(res.error);
-    else setInfo([`Closed. ${res.data.paymentsCreated} payment row${res.data.paymentsCreated === 1 ? "" : "s"} created.`, ...res.data.warnings].join(" "));
+    else setInfo([`Closed. ${res.data.paymentsCreated} payment row${res.data.paymentsCreated === 1 ? "" : "s"} and ${res.data.checklistRows} checklist steps created.`, ...res.data.warnings].join(" "));
   }
 
   const field = (k: keyof MouFields, label: string, props?: { type?: string; multiline?: boolean }) => (
@@ -130,7 +130,7 @@ export function MouEditor({ state, locked }: { state: MouState; locked: boolean 
               Save MoU details
             </button>
             <button type="button" className={BTN} onClick={() => window.print()}>
-              Print or Save as PDF
+              Print or Save as PDF</button><button type="button" className={BTN} onClick={() => { window.location.href = `/api/crm/mou/docx?brandId=${state.brand.id}`; }}>Download Word file
             </button>
           </div>
           <div className="border-t border-border pt-3">

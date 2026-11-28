@@ -1,6 +1,7 @@
 import { getServiceClient } from "@/lib/db/client";
 import { assertWritable } from "@/lib/db/guards";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/db/errors";
+import { COST_OFFSET_CATEGORIES, type PaidIn } from "@/lib/domain/deliverables";
 import { PAYMENT_TERMS, type PaymentTerms } from "@/lib/domain/payments";
 import { evaluateSlab, readSlabSettings, type CompetingDeal, type SlabFlag, type SlabItem, type SlabSettings } from "@/lib/domain/slab";
 import type { Ctx } from "@/lib/types";
@@ -18,9 +19,9 @@ export type SlabLine = {
   creatorId: string | null;
   name: string;
   category: string | null;
-  qty: number;
-  unitPriceInr: number;
-  inKind: boolean;
+  priceInr: number;
+  paidIn: PaidIn;
+  costOffsetCategory: string | null;
   isCustom: boolean;
   isUgc: boolean;
   priceMinInr: number | null;
@@ -45,15 +46,17 @@ export type SlabLineInput = {
   packageId?: string | null;
   creatorId?: string | null;
   name?: string | null;
-  qty: number;
-  unitPriceInr: number;
-  inKind: boolean;
+  priceInr: number;
+  paidIn: PaidIn;
+  costOffsetCategory?: string | null;
 };
 
 const UGC = /ugc|creator|influencer|reel/i;
 const OPEN_STAGES = ["prospecting", "contacted", "proposal_sent", "negotiating"];
 const COMPETING_STAGES = ["negotiating", "mou_sent", "partner_confirmed"];
-const MIGRATION_HINT = "The slab tables aren't ready yet. Run the database migration, then reload.";
+const PAID_IN: PaidIn[] = ["cash", "kind_goodies", "kind_cost_offset"];
+const hint = (detail: string): string => `The slab tables aren't ready: ${detail}. Run the paid-in migration (20261128c_deal_items_paid_in.sql), then reload.`;
+const asPaidIn = (v: unknown): PaidIn => ((PAID_IN as string[]).includes(String(v)) ? (String(v) as PaidIn) : "cash");
 
 async function loadBrandAndDeal(ctx: Ctx, brandId: string) {
   const supabase = getServiceClient();
@@ -67,13 +70,13 @@ async function loadBrandAndDeal(ctx: Ctx, brandId: string) {
     .eq("brand_id", brandId)
     .order("created_at", { ascending: false })
     .limit(1);
-  if (dErr) throw new Error(dErr.message.includes("terms_status") ? MIGRATION_HINT : `deals: ${dErr.message}`);
+  if (dErr) throw new Error(`deals: ${dErr.message}`);
   const deal = deals?.[0];
   if (!deal) throw new ValidationError("This company has no deal yet. Move it to Prospective first, which opens its deal.");
   return { brand: b, deal };
 }
 
-const termsOf = (v: unknown): PaymentTerms => (PAYMENT_TERMS as string[]).includes(String(v)) ? (String(v) as PaymentTerms) : "100_0";
+const termsOf = (v: unknown): PaymentTerms => ((PAYMENT_TERMS as string[]).includes(String(v)) ? (String(v) as PaymentTerms) : "100_0");
 
 async function loadCatalog(ctx: Ctx, brandId: string, dealId: string): Promise<CatalogRow[]> {
   const rows = await fetchAll<Record<string, unknown>>("deliverable_catalog", "id, category, name, price_min_inr, price_max_inr, sold, sold_to", { event_id: ctx.eventId });
@@ -92,7 +95,7 @@ async function loadCatalog(ctx: Ctx, brandId: string, dealId: string): Promise<C
 
 async function loadCreators(ctx: Ctx): Promise<{ id: string; handle: string; name: string | null; rate: number | null }[]> {
   const { data, error } = await getServiceClient().from("creators").select("id, handle, name, rate_inr").eq("event_id", ctx.eventId).eq("status", "confirmed");
-  if (error) return []; // the roster table may not exist yet
+  if (error) return [];
   return (data ?? []).map((c) => ({ id: String(c.id), handle: String(c.handle), name: typeof c.name === "string" ? c.name : null, rate: c.rate_inr === null ? null : num(c.rate_inr) }));
 }
 
@@ -104,12 +107,12 @@ export async function getSlabState(ctx: Ctx, brandId: string): Promise<SlabState
     loadCatalog(ctx, brandId, dealId),
     fetchAll<Record<string, unknown>>("packages", "id, name, price_inr, headline, tier_order", { event_id: ctx.eventId }),
     loadCreators(ctx),
-    supabase.from("deal_items").select("id, catalog_id, creator_id, name, category, qty, unit_price_inr, in_kind, is_custom, is_ugc, created_at").eq("deal_id", dealId).order("created_at"),
+    supabase.from("deal_items").select("id, catalog_id, name, category, list_price_inr, price_inr, is_custom, is_ugc, paid_in, cost_offset_category").eq("deal_id", dealId),
     listTeam(ctx.eventId),
     fetchAll<Record<string, unknown>>("brands", "id, name, sector", { event_id: ctx.eventId }),
     fetchAll<Record<string, unknown>>("deals", "id, brand_id, owner_id, stage", { event_id: ctx.eventId }),
   ]);
-  if (itemsRes.error) throw new Error(itemsRes.error.message.includes("deal_items") ? MIGRATION_HINT : `deal_items: ${itemsRes.error.message}`);
+  if (itemsRes.error) throw new Error(hint(itemsRes.error.message));
 
   const packages: PackageRow[] = packagesRaw
     .sort((a, b) => num(a.tier_order) - num(b.tier_order))
@@ -121,7 +124,7 @@ export async function getSlabState(ctx: Ctx, brandId: string): Promise<SlabState
   const lines: SlabLine[] = [];
   for (const r of itemsRes.data ?? []) {
     if (r.category === "Discount") {
-      discountInr += num(r.unit_price_inr);
+      discountInr += num(r.price_inr);
       continue;
     }
     const cat = r.catalog_id ? byCatalog.get(String(r.catalog_id)) : undefined;
@@ -130,12 +133,12 @@ export async function getSlabState(ctx: Ctx, brandId: string): Promise<SlabState
       key: String(r.id),
       catalogId: r.catalog_id ? String(r.catalog_id) : null,
       packageId: pkg?.id ?? null,
-      creatorId: r.creator_id ? String(r.creator_id) : null,
+      creatorId: null,
       name: String(r.name),
       category: typeof r.category === "string" ? r.category : null,
-      qty: num(r.qty) || 1,
-      unitPriceInr: num(r.unit_price_inr),
-      inKind: r.in_kind === true,
+      priceInr: num(r.price_inr),
+      paidIn: asPaidIn(r.paid_in),
+      costOffsetCategory: typeof r.cost_offset_category === "string" ? r.cost_offset_category : null,
       isCustom: r.is_custom === true,
       isUgc: r.is_ugc === true,
       priceMinInr: cat ? cat.priceMinInr : pkg ? pkg.priceInr : null,
@@ -171,9 +174,17 @@ export async function getSlabState(ctx: Ctx, brandId: string): Promise<SlabState
   };
 }
 
-export type SaveSlabResult = { totalInr: number; termsStatus: "auto" | "pending_approval"; flags: SlabFlag[]; preFestCashInr: number };
+export type SaveSlabResult = {
+  totalInr: number;
+  cashInr: number;
+  inKindInr: number;
+  costAvoidedInr: number;
+  preFestCashInr: number;
+  termsStatus: "auto" | "pending_approval";
+  flags: SlabFlag[];
+};
 
-/** Rebuilds every line from the database (names, minimum prices, sold status), so the browser can only change quantity, price and in-kind. */
+/** Every line is rebuilt from the database (names, minimum prices, sold status). The browser only supplies price, paid in and cost category. */
 export async function saveSlab(ctx: Ctx, input: { brandId: string; items: SlabLineInput[]; discountInr: number; terms: PaymentTerms }): Promise<SaveSlabResult> {
   assertWritable(ctx);
   const state = await getSlabState(ctx, input.brandId);
@@ -185,16 +196,20 @@ export async function saveSlab(ctx: Ctx, input: { brandId: string; items: SlabLi
   const packages = new Map(state.packages.map((p) => [p.id, p]));
   const creators = new Map(state.creators.map((c) => [c.id, c]));
 
-  const built: { item: SlabItem; row: Record<string, unknown> }[] = input.items.map((i) => {
-    if (!Number.isInteger(i.qty) || i.qty < 1 || i.qty > 50) throw new ValidationError("Quantity must be a whole number from 1 to 50.");
-    if (!Number.isInteger(i.unitPriceInr) || i.unitPriceInr < 0 || i.unitPriceInr > 100_000_000) throw new ValidationError("Check the price on each line.");
-    const base = { qty: i.qty, unit_price_inr: i.unitPriceInr, in_kind: i.inKind };
+  const built = input.items.map((i): { item: SlabItem; row: Record<string, unknown> } => {
+    if (!Number.isInteger(i.priceInr) || i.priceInr < 0 || i.priceInr > 100_000_000) throw new ValidationError("Check the price on each line.");
+    const paidIn = asPaidIn(i.paidIn);
+    const costCat = paidIn === "kind_cost_offset" ? i.costOffsetCategory ?? null : null;
+    if (costCat !== null && !(COST_OFFSET_CATEGORIES as readonly string[]).includes(costCat)) throw new ValidationError("Choose a valid cost category.");
+    const common = { price_inr: i.priceInr, paid_in: paidIn, cost_offset_category: costCat };
+    const base = { qty: 1, unitPriceInr: i.priceInr, paidIn, costOffsetCategory: costCat };
+
     if (i.catalogId) {
       const c = catalog.get(i.catalogId);
       if (!c) throw new ValidationError("A catalog item on this slab no longer exists.");
       return {
-        item: { name: c.name, qty: i.qty, unitPriceInr: i.unitPriceInr, inKind: i.inKind, isCustom: false, priceMinInr: c.priceMinInr, soldElsewhere: c.soldElsewhere },
-        row: { ...base, catalog_id: c.id, creator_id: null, name: c.name, category: c.category, is_custom: false, is_ugc: c.ugc },
+        item: { ...base, name: c.name, isCustom: false, priceMinInr: c.priceMinInr, soldElsewhere: c.soldElsewhere },
+        row: { ...common, catalog_id: c.id, name: c.name, category: c.category, list_price_inr: c.priceMaxInr, is_custom: false, is_ugc: c.ugc },
       };
     }
     if (i.packageId) {
@@ -202,8 +217,8 @@ export async function saveSlab(ctx: Ctx, input: { brandId: string; items: SlabLi
       if (!p) throw new ValidationError("A package on this slab no longer exists.");
       const name = `${p.name} package`;
       return {
-        item: { name, qty: i.qty, unitPriceInr: i.unitPriceInr, inKind: i.inKind, isCustom: false, priceMinInr: p.priceInr, soldElsewhere: false },
-        row: { ...base, catalog_id: null, creator_id: null, name, category: "Package", is_custom: false, is_ugc: false },
+        item: { ...base, name, isCustom: false, priceMinInr: p.priceInr, soldElsewhere: false },
+        row: { ...common, catalog_id: null, name, category: "Package", list_price_inr: p.priceInr, is_custom: false, is_ugc: false },
       };
     }
     if (i.creatorId) {
@@ -211,15 +226,15 @@ export async function saveSlab(ctx: Ctx, input: { brandId: string; items: SlabLi
       if (!c) throw new ValidationError("Only confirmed creators can be added to a slab.");
       const name = `Creator: ${c.label}`;
       return {
-        item: { name, qty: i.qty, unitPriceInr: i.unitPriceInr, inKind: i.inKind, isCustom: true, priceMinInr: null, soldElsewhere: false },
-        row: { ...base, catalog_id: null, creator_id: c.id, name, category: "Creator", is_custom: true, is_ugc: true },
+        item: { ...base, name, isCustom: true, priceMinInr: null, soldElsewhere: false },
+        row: { ...common, catalog_id: null, name, category: "UGC creator", list_price_inr: i.priceInr, is_custom: true, is_ugc: true },
       };
     }
     const name = (i.name ?? "").trim();
     if (!name || name.length > 120) throw new ValidationError("Give each custom line a name (up to 120 characters).");
     return {
-      item: { name, qty: i.qty, unitPriceInr: i.unitPriceInr, inKind: i.inKind, isCustom: true, priceMinInr: null, soldElsewhere: false },
-      row: { ...base, catalog_id: null, creator_id: null, name, category: "Custom", is_custom: true, is_ugc: false },
+      item: { ...base, name, isCustom: true, priceMinInr: null, soldElsewhere: false },
+      row: { ...common, catalog_id: null, name, category: "Custom", list_price_inr: i.priceInr, is_custom: true, is_ugc: false },
     };
   });
 
@@ -239,7 +254,7 @@ export async function saveSlab(ctx: Ctx, input: { brandId: string; items: SlabLi
   const supabase = getServiceClient();
   const rows: Record<string, unknown>[] = built.map((b) => ({ deal_id: state.deal.id, ...b.row }));
   if (input.discountInr > 0) {
-    rows.push({ deal_id: state.deal.id, catalog_id: null, creator_id: null, name: "Bundle discount", category: "Discount", qty: 1, unit_price_inr: input.discountInr, in_kind: false, is_custom: true, is_ugc: false });
+    rows.push({ deal_id: state.deal.id, catalog_id: null, name: "Bundle discount", category: "Discount", list_price_inr: input.discountInr, price_inr: input.discountInr, is_custom: true, is_ugc: false, paid_in: "cash", cost_offset_category: null });
   }
   const { data: old, error: oErr } = await supabase.from("deal_items").select("id").eq("deal_id", state.deal.id);
   if (oErr) throw new Error(`deal_items: ${oErr.message}`);
@@ -253,11 +268,26 @@ export async function saveSlab(ctx: Ctx, input: { brandId: string; items: SlabLi
 
   const { error: uErr } = await supabase
     .from("deals")
-    .update({ proposed_value_inr: result.totalInr, payment_terms: input.terms, terms_status: result.termsStatus, approval_note: result.flags.map((f) => f.text).join(" ") || null })
+    .update({
+      proposed_value_inr: result.totalInr,
+      payment_terms: input.terms,
+      terms_status: result.termsStatus,
+      terms_approved_by: null,
+      terms_approved_at: null,
+      approval_note: result.flags.map((f) => f.text).join(" ") || null,
+    })
     .eq("id", state.deal.id);
   if (uErr) throw new Error(`deals: ${uErr.message}`);
   const { error: bErr } = await supabase.from("brands").update({ approx_amount_inr: result.totalInr }).eq("id", state.brand.id);
   if (bErr) throw new Error(`brands: ${bErr.message}`);
 
-  return { totalInr: result.totalInr, termsStatus: result.termsStatus, flags: result.flags, preFestCashInr: result.preFestCashInr };
+  return {
+    totalInr: result.totalInr,
+    cashInr: result.cashInr,
+    inKindInr: result.inKindInr,
+    costAvoidedInr: result.costAvoidedInr,
+    preFestCashInr: result.preFestCashInr,
+    termsStatus: result.termsStatus,
+    flags: result.flags,
+  };
 }

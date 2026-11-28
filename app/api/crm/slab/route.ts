@@ -10,9 +10,9 @@ const item = z.object({
   packageId: z.string().min(1).nullish(),
   creatorId: z.string().min(1).nullish(),
   name: z.string().max(120).nullish(),
-  qty: z.number().int(),
-  unitPriceInr: z.number().int(),
-  inKind: z.boolean(),
+  priceInr: z.number().int(),
+  paidIn: z.enum(["cash", "kind_goodies", "kind_cost_offset"]),
+  costOffsetCategory: z.string().max(40).nullish(),
 });
 const schema = z.object({
   brandId: z.string().min(1),

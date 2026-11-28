@@ -21,6 +21,10 @@ export const COORDINATOR_TOOLS: ReadonlySet<string> = new Set([
   "propose_task",
   "propose_follow_up",
   "propose_nudge_deal",
+  "get_mou_status",
+  "get_checklist_progress",
+  "get_intro_log",
+  "get_creator_pipeline",
 ]);
 
 export const TOOL_SPECS: ToolSpec[] = [
@@ -49,6 +53,14 @@ export const TOOL_SPECS: ToolSpec[] = [
   { name: "propose_task", description: "Propose a task for user confirmation. Nothing is created until they confirm.", parametersJsonSchema: obj({ title: str("Task title, max 140 chars"), owner_name: str("Coordinator who owns it (head only)"), company_name: str("Related company, optional"), due_on: str("YYYY-MM-DD, optional") }, ["title"]) },
   { name: "propose_follow_up", description: "Propose setting a company's next follow-up date, for confirmation.", parametersJsonSchema: obj({ company_name: str("Company name"), date: str("YYYY-MM-DD") }, ["company_name", "date"]) },
   { name: "propose_nudge_deal", description: "Propose logging a nudge on an open deal (resets its idle clock), for confirmation.", parametersJsonSchema: obj({ company_name: str("Company name of the open deal") }, ["company_name"]) },
+  { name: "get_lead_pool", description: "Leads imported or mined but not yet assigned: counts by status, channel and signal, qualified candidates vs the 20-by-4-Dec and 25-by-11-Dec thresholds.", parametersJsonSchema: obj() },
+  { name: "get_peer_fests", description: "Peer fests (other IITs, IIMs and city fests) researched for sponsors: timing before or after Saarang, research status, researcher, sponsors listed. Sponsors flagged simulated are SIM.", parametersJsonSchema: obj() },
+  { name: "get_approvals_queue", description: "Deals waiting for head approval (50/50 terms, in-kind over 5%, price below catalog) with reasons and age, plus recent decisions.", parametersJsonSchema: obj({ limit: num("Max rows, default 15") }) },
+  { name: "get_mou_status", description: "Open deals whose MoU was sent but is not signed, with business days waiting. Target is signed within 5 business days.", parametersJsonSchema: obj() },
+  { name: "get_cash_kind_breakdown", description: "Signed value split into cash, kind goodies and cost offset (hotel, flights, production), cost avoided by category, UGC share.", parametersJsonSchema: obj() },
+  { name: "get_checklist_progress", description: "Deal checklists: close and delivery steps done vs total per deal, and overdue steps. Coordinators see their own deals.", parametersJsonSchema: obj({ limit: num("Max rows, default 15") }) },
+  { name: "get_intro_log", description: "Intro asks (alumni, ACR, Dean, Director, signed sponsors, creators) and how many gave an intro, with yield by type. Coordinators see their own.", parametersJsonSchema: obj() },
+  { name: "get_creator_pipeline", description: "Creator roster by status (to DM, DM sent, replied, confirmed, declined) and confirmed creators for UGC bundles. Coordinators see their own.", parametersJsonSchema: obj() },
 ];
 
 export function specsFor(role: "head" | "coordinator"): ToolSpec[] {

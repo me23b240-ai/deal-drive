@@ -58,6 +58,10 @@ export function introMetrics(asks: number, given: number): MetricSet {
   };
 }
 
+export function introCounts(rows: { given?: boolean | null }[]): { asks: number; given: number } {
+  return { asks: rows.length, given: rows.filter((r) => r.given === true).length };
+}
+
 export function engineMetrics(qualified: number): MetricSet {
   return { metrics: { qualified_candidates: qualified }, counts: { qualified_candidates: `${qualified} qualified candidates` } };
 }

@@ -33,7 +33,7 @@ async function main(): Promise<void> {
       eventId: info.id, event: info, role: "coordinator", memberId: m.id, isCloser: m.is_closer,
       todayIst: info.as_of ? toIstDate(info.as_of) : todayIST(), isLocked: info.is_seed,
     };
-    const deal = (await listOpenDeals(ctx))[0];
+    const deal = (await listOpenDeals(ctx)).find((d) => d.owner_id === m.id);
     if (!deal) continue;
     tried = true;
     const s = await getMouState(ctx, deal.brand_id);

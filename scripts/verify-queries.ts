@@ -109,6 +109,11 @@ async function main(): Promise<void> {
     console.log(`INFO bet-5 experiment: personalised ${e.personalised.reached}/${e.personalised.n}, template ${e.template.reached}/${e.template.n}, directional only=${e.directionalOnly}`);
   }
 
+  const introRows = await (await import("../lib/db/queries/page")).fetchAll<Record<string, unknown>>("intros", "given", { event_id: EVENT });
+  const b4 = inits.find((i) => i.code === "bet-4");
+  const introGiven = introRows.filter((r) => r.given === true).length;
+  check("bet-4 intro asks come from the intros table", b4?.metrics.intro_asks === introRows.length, `metric ${b4?.metrics.intro_asks} vs table ${introRows.length}`);
+  check("bet-4 intro yield is given / asks", introRows.length === 0 ? b4?.metrics.intro_yield === undefined : Math.abs((b4?.metrics.intro_yield ?? -1) - introGiven / introRows.length) < 1e-9, `yield ${b4?.metrics.intro_yield}`);
   console.log("--- decisions");
   const decisions = await getDecisions(ctx);
   check("decisions are raised", decisions.length > 0, `${decisions.length} decisions`);

@@ -35,10 +35,10 @@ async function main(): Promise<void> {
     const s = await getSlabState(ctx, deal.brand_id);
     check(`${m.name}: slab state loads for ${s.brand.name}`, s.catalog.length > 0, `${s.catalog.length} catalog items, ${s.packages.length} packages, ${s.lines.length} saved lines`);
     const r = evaluateSlab({
-      items: s.lines.map((l) => ({ name: l.name, qty: l.qty, unitPriceInr: l.unitPriceInr, inKind: l.inKind, isCustom: l.isCustom, priceMinInr: l.priceMinInr, soldElsewhere: l.soldElsewhere })),
+      items: s.lines.map((l) => ({ name: l.name, qty: 1, unitPriceInr: l.priceInr, paidIn: l.paidIn, costOffsetCategory: l.costOffsetCategory, isCustom: l.isCustom, priceMinInr: l.priceMinInr, soldElsewhere: l.soldElsewhere })),
       discountInr: s.discountInr, terms: s.deal.terms, today: s.today, sector: s.brand.sector, competing: s.competing, settings: s.settings,
     });
-    console.log(`INFO terms ${s.deal.terms}, status ${s.deal.termsStatus}, total ${r.totalInr}, flags ${r.flags.map((f) => f.code).join(",") || "none"}, competing ${s.competing.length}`);
+    console.log(`INFO terms ${s.deal.terms}, status ${s.deal.termsStatus}, total ${r.totalInr} (cash ${r.cashInr}, in-kind ${r.inKindInr}, cost avoided ${r.costAvoidedInr}), flags ${r.flags.map((f) => f.code).join(",") || "none"}`);
     break;
   }
   check("a deal was available to test", tried);

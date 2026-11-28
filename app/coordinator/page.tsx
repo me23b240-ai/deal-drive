@@ -67,7 +67,7 @@ export default async function CoordinatorPage({ searchParams }: { searchParams: 
     const q = await getMyQueue(ctx);
     main = <QueuePanel leads={q.leads} error={q.error} locked={ctx.isLocked} />;
   } else if (tab === "import") {
-    main = <ImportPanel />;
+    main = <ImportPanel locked={ctx.isLocked} />;
   } else if (tab === "drafts") {
     const [queue, state] = await Promise.all([getDraftQueue(ctx), selected ? getComposerState(ctx, selected).catch(() => null) : Promise.resolve(null)]);
     main = <DraftPanel queue={queue} state={state} selectedId={selected} locked={ctx.isLocked} />;
@@ -113,3 +113,4 @@ export default async function CoordinatorPage({ searchParams }: { searchParams: 
     </ToastProvider>
   );
 }
+export const dynamic = "force-dynamic";

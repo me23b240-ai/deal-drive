@@ -1,3 +1,4 @@
+import { COST_OFFSET_CATEGORIES, type PaidIn } from "./deliverables";
 import { preFestCash, type PaymentTerms } from "./payments";
 
 export const BUNDLE_DISCOUNT_OPENS = "2026-12-14";
@@ -7,7 +8,8 @@ export type SlabItem = {
   name: string;
   qty: number;
   unitPriceInr: number;
-  inKind: boolean;
+  paidIn: PaidIn;
+  costOffsetCategory: string | null;
   isCustom: boolean;
   priceMinInr: number | null;
   soldElsewhere: boolean;
@@ -28,14 +30,16 @@ export type SlabInput = {
   settings: SlabSettings;
 };
 
-export type SlabFlag = { code: "below_floor" | "in_kind_cap" | "terms_50_50" | "early_bird" | "exclusive_sector"; text: string };
+export type SlabFlag = { code: "below_floor" | "in_kind_cap" | "terms_50_50" | "early_bird" | "exclusive_sector" | "cost_offset"; text: string };
 
 export type SlabResult = {
   totalInr: number;
   floorInr: number;
-  inKindInr: number;
-  inKindShare: number;
+  /** The three separate numbers: cash, in-kind goodies, and cost avoided (cost offsets). */
   cashInr: number;
+  inKindInr: number;
+  costAvoidedInr: number;
+  inKindShare: number;
   preFestCashInr: number;
   postFestCashInr: number;
   earlyBirdInr: number | null;
@@ -75,9 +79,17 @@ export function evaluateSlab(input: SlabInput): SlabResult {
     flags.push({ code: "below_floor", text: "The price is below the catalog minimum." });
   }
 
-  const inKind = input.items.filter((i) => i.inKind).reduce((s, i) => s + line(i), 0);
-  const share = total > 0 ? inKind / total : 0;
-  if (share > IN_KIND_CAP) flags.push({ code: "in_kind_cap", text: "In-kind is more than 5% of the deal." });
+  const inKind = input.items.filter((i) => i.paidIn === "kind_goodies").reduce((s, i) => s + line(i), 0);
+  const offsetItems = input.items.filter((i) => i.paidIn === "kind_cost_offset");
+  const costAvoided = offsetItems.reduce((s, i) => s + line(i), 0);
+  for (const i of offsetItems) {
+    if (!i.costOffsetCategory || !(COST_OFFSET_CATEGORIES as readonly string[]).includes(i.costOffsetCategory)) blocked.push(`${i.name}: choose a cost category.`);
+  }
+  if (offsetItems.length > 0) flags.push({ code: "cost_offset", text: "Cost-offset lines need head approval." });
+
+  const nonCash = inKind + costAvoided;
+  const share = total > 0 ? nonCash / total : 0;
+  if (share > IN_KIND_CAP) flags.push({ code: "in_kind_cap", text: "In-kind and cost offsets together are more than 5% of the deal." });
 
   if (input.terms === "50_50") flags.push({ code: "terms_50_50", text: "50/50 terms need head approval." });
 
@@ -97,15 +109,16 @@ export function evaluateSlab(input: SlabInput): SlabResult {
     }
   }
 
-  const cash = Math.max(0, total - inKind);
+  const cash = Math.max(0, total - nonCash);
   const pre = preFestCash(cash, input.terms);
   const needsApproval = flags.length > 0;
   return {
     totalInr: total,
     floorInr: floor,
-    inKindInr: inKind,
-    inKindShare: share,
     cashInr: cash,
+    inKindInr: inKind,
+    costAvoidedInr: costAvoided,
+    inKindShare: share,
     preFestCashInr: pre,
     postFestCashInr: cash - pre,
     earlyBirdInr,
