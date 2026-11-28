@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    "/api/campusfest/reset": ["./data/Sponsor*Dataset.xlsx"],
+  },
   turbopack: {
     rules: {
       "*.css": {
