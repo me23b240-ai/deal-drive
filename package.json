@@ -23,7 +23,9 @@
     "verify:mou": "tsx scripts/verify-mou.ts",
     "check:schema": "tsx scripts/check-schema.ts",
     "describe:tables": "tsx scripts/describe-tables.ts",
-    "verify:import": "tsx scripts/verify-import.ts"
+    "verify:import": "tsx scripts/verify-import.ts",
+    "verify:peers": "tsx scripts/verify-peers.ts",
+    "verify:creators": "tsx scripts/verify-creators.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

@@ -93,10 +93,22 @@ describe("badges for the new bets", () => {
     expect(evaluateInitiative("bet-3", r, { proposals_count: 12, bundle_share: 0.4, avg_proposed_inr: 130_000, today: 20261205 }).badge).toBe("SCALE");
     expect(evaluateInitiative("bet-3", r, { proposals_count: 3, bundle_share: 0.05, today: 20261215 }).badge).toBe("STOP");
   });
-  it("bet-5 stops on the engine rule and holds without data", () => {
+  it("bet-5 shows CHANGE on the engine rule and holds when the engine is healthy", () => {
     const r = rulesOf("bet-5");
-    expect(evaluateInitiative("bet-5", r, { qualified_candidates: 12, today: 20261205 }).badge).toBe("STOP");
+    expect(evaluateInitiative("bet-5", r, { qualified_candidates: 12, today: 20261205 }).badge).toBe("CHANGE");
     expect(evaluateInitiative("bet-5", r, { qualified_candidates: 25, today: 20261205 }).badge).toBe("HOLD");
+  });
+  it("bet-5 shows STOP when the cold test is met", () => {
+    const r = rulesOf("bet-5");
+    const m = { qualified_candidates: 30, today: 20261205 };
+    expect(evaluateInitiative("bet-5", r, { ...m, outreached: 42, proposal_rate: 0.02, signed_deals: 0 }).badge).toBe("STOP");
+    expect(evaluateInitiative("bet-5", r, { ...m, outreached: 42, proposal_rate: 0.02, signed_deals: 1 }).badge).toBe("HOLD");
+    expect(evaluateInitiative("bet-5", r, { ...m, outreached: 30, proposal_rate: 0.02, signed_deals: 0 }).badge).toBe("TOO EARLY");
+  });
+  it("bet-5 keeps the cold-test stop in stop_rule and the engine check in change_rule", () => {
+    const r = rulesOf("bet-5");
+    expect(r.stop?.all.map((c) => c.m)).toEqual(["outreached", "proposal_rate", "signed_deals"]);
+    expect(r.change?.all.map((c) => c.m)).toEqual(["today", "qualified_candidates"]);
   });
   it("bet-2 follows the warm lane rates", () => {
     const r = rulesOf("bet-2");

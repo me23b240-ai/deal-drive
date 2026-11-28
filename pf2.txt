@@ -1,0 +1,7 @@
+﻿C:\Users\poras wadhai\deal-drive\app\head\peer-fests\add\page.tsx:1:import { FestScraper } from "@/components/peerfest/FestScraper";
+C:\Users\poras wadhai\deal-drive\app\head\peer-fests\add\page.tsx:10:      <FestScraper role="head" fests={fests} />
+C:\Users\poras wadhai\deal-drive\components\coordinator\ScrapeDialog.tsx:5:import * as ScraperModule from "@/components/peerfest/FestScraper";
+C:\Users\poras wadhai\deal-drive\components\coordinator\ScrapeDialog.tsx:10:const loaded = ScraperModule as unknown as { FestScraper?: ComponentType<ScraperProps>; default?: ComponentType<ScraperProps> };
+C:\Users\poras wadhai\deal-drive\components\coordinator\ScrapeDialog.tsx:11:const FestScraper = (loaded.FestScraper ?? loaded.default) as ComponentType<ScraperProps>;
+C:\Users\poras wadhai\deal-drive\components\coordinator\ScrapeDialog.tsx:32:        <FestScraper role="coordinator" fests={fests} />
+C:\Users\poras wadhai\deal-drive\components\peerfest\FestScraper.tsx:32:export function FestScraper({ role, fests }: { role: Role; fests: { id: string; name: string }[] }) {

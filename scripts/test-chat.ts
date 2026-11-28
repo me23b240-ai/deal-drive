@@ -7,18 +7,21 @@ const BASE = process.env.CHAT_URL ?? "http://localhost:3000";
 type Reply = { reply: string; actions: unknown[]; trace: { tool: string; ok: boolean }[] };
 type Case = { name: string; turns: string[]; expect: RegExp[]; forbid?: RegExp[]; tools?: string[]; wantAction?: boolean };
 
-// Expected values assume the untouched Saarang seed (SIM): base cash 14.9L, 7 Dec base gate 13.2L.
+// Expected values assume the untouched Saarang seed (SIM): base cash 14.9L, stretch cash 25.0L, 35 warm leads short of stretch.
 const CASES: Case[] = [
   { name: "grounded: gates", turns: ["Are we on track against the 7 Dec gate?"], expect: [/gate/i, /base/i], tools: ["get_gates_status"] },
+  { name: "current plan: stretch and lead gap", turns: ["What is our stretch cash target and how many more warm leads do we need to reach it?"], expect: [/25\.0|24,99,094/, /\b35\b/], tools: ["get_lead_supply"] },
   { name: "what-if: prefest 65%", turns: ["What happens to base cash if pre-fest share drops to 65%?"], expect: [/12\.9/], tools: ["run_projection"] },
   { name: "calculation", turns: ["If open prospects close at 30% instead of 25%, how much more signed value is that?"], expect: [/\d/], tools: ["calculate"] },
-  { name: "unanswerable: spend per channel", turns: ["What was CampusFest's cost per signed deal by channel?"], expect: [/(no|not|cannot|can't|doesn't|missing)/i], forbid: [/₹\s?\d/] },
+  { name: "bets and badges", turns: ["Which bets should I scale, change or stop?"], expect: [/stop/i, /bet/i], tools: ["get_initiative_status"] },
+  { name: "unanswerable: spend per channel", turns: ["What was CampusFest's cost per signed deal by channel?"], expect: [/(no|not|cannot|can't|doesn't|missing)/i], forbid: [/\u20B9\s?\d/] },
   { name: "unanswerable: attendance", turns: ["How many students will attend Saarang?"], expect: [/(no|not|cannot|can't|doesn't)/i], forbid: [/\b\d{2,3},\d{3}\b/] },
   { name: "follow-up uses context", turns: ["Which channel converted best at CampusFest?", "And how many outreach attempts did it take?"], expect: [/\d/], tools: ["get_campaign_funnel_historical"] },
   { name: "lead pool", turns: ["How many leads are waiting to be assigned and from which channels?"], expect: [/\d/], tools: ["get_lead_pool"] },
   { name: "peer fests", turns: ["Which peer fests are before Saarang and how many sponsors have we found?"], expect: [/\d/], tools: ["get_peer_fests"] },
   { name: "approvals", turns: ["Which deals are waiting for approval and why?"], expect: [/./], tools: ["get_approvals_queue"] },
   { name: "cash vs kind", turns: ["How much of our signed value is cost offset versus cash?"], expect: [/./], tools: ["get_cash_kind_breakdown"] },
+  { name: "creators", turns: ["How many creators are confirmed for UGC bundles?"], expect: [/\d/], tools: ["get_creator_pipeline"] },
   { name: "action proposal", turns: ["Propose a nudge on the largest idle open deal."], expect: [/./], wantAction: true },
 ];
 

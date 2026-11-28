@@ -1,4 +1,6 @@
 import { requireHead } from "../guards";
+import { getCreatorCounts } from "./crm-creators";
+import { confirmedOf, creatorDecision } from "../../domain/creators-bet";
 import type { Ctx } from "../../types";
 import { addDays, businessDaysBetween, businessDaysLeftInWeek, weekEndIST, weekStartIST } from "../../domain/bizdays";
 import { buildDecisions, type Decision, type DecisionSnapshot } from "../../domain/decisions";
@@ -54,5 +56,9 @@ export async function getDecisionSnapshot(ctx: Ctx): Promise<DecisionSnapshot> {
 }
 
 export async function getDecisions(ctx: Ctx): Promise<Decision[]> {
-  return buildDecisions(await getDecisionSnapshot(ctx));
+  const decisions = buildDecisions(await getDecisionSnapshot(ctx));
+  const extra = creatorDecision(confirmedOf(await getCreatorCounts(ctx)), ctx.todayIst);
+  if (!extra) return decisions;
+  const rank = { high: 0, medium: 1, low: 2 } as const;
+  return [...decisions, extra].sort((a, b) => rank[a.severity] - rank[b.severity]);
 }

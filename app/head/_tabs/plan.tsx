@@ -27,7 +27,7 @@ export default async function PlanTab({ ctx }: { ctx: Ctx }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-lg font-semibold">Plan</h1>
-        <span className="rounded-full border border-approx/40 px-2 py-0.5 text-xs text-approx">ASSUMED rates</span>
+        <span className="rounded-full border border-approx/40 px-2 py-0.5 text-xs text-approx">{model.observedNotes?.some((n) => n.used) ? "OBSERVED and ASSUMED rates" : "ASSUMED rates"}</span>
         <span className="text-xs text-muted tabular-nums">Window {model.planStart} to {model.planEnd}</span>
       </div>
 

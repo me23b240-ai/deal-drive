@@ -62,6 +62,20 @@ export function ModelTable({ view }: { view: PlanView }) {
 
       <div>
         <h3 className="mb-2 text-sm font-semibold">Observed vs assumed rates</h3>
+        {(view.model.observedNotes ?? []).length > 0 ? (
+          <ul className="mb-3 space-y-1 text-xs">
+            {(view.model.observedNotes ?? []).map((n) => (
+              <li key={n.segment} className="flex items-start gap-2">
+                <span aria-hidden className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${n.used ? "bg-success" : "bg-approx"}`} />
+                <span>
+                  <span className="font-medium capitalize">{n.segment}</span>: {n.used ? "using observed rates" : "keeping the assumed rates"}. <span className="text-muted">{n.reason}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mb-3 text-xs text-muted">Use observed rates is off, so the model uses the assumed rates. Turn it on in Settings.</p>
+        )}
         <div className="overflow-x-auto rounded-[16px] border border-border">
           <table className="w-full min-w-[640px] text-sm">
             <thead>

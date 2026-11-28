@@ -61,9 +61,9 @@ export const INITIATIVES: SeedBet[] = [
     owner: "head", start: "2026-11-30", end: "2026-12-11", budget: 15_000, spend: 0, expected: 26_367,
     kpis: { primary: "Qualified candidates", secondary: "Personalised vs template ratio" },
     scale: all({ m: "personalised_vs_template_ratio", op: ">=", v: 2 }),
-    // The cold-test stop sits in the change slot because a campaign has one stop rule (the engine stop).
-    change: all({ m: "outreached", op: ">=", v: 40 }, { m: "proposal_rate", op: "<", v: 0.05 }, { m: "signed_deals", op: "=", v: 0 }),
-    stop: all({ m: "today", op: ">=", v: 20261204 }, { m: "qualified_candidates", op: "<", v: 20 }),
+    // stop = the capped cold test. change = the lead-engine check (a campaign has one stop slot).
+    change: all({ m: "today", op: ">=", v: 20261204 }, { m: "qualified_candidates", op: "<", v: 20 }),
+    stop: all({ m: "outreached", op: ">=", v: 40 }, { m: "proposal_rate", op: "<", v: 0.05 }, { m: "signed_deals", op: "=", v: 0 }),
   },
 ];
 

@@ -6,6 +6,7 @@ import type { FestRow, PeerBoard } from "@/lib/db/queries/head-a-peerfests";
 import { daysBetween } from "@/lib/domain/bizdays";
 import { PLAN_END, PLAN_START } from "@/lib/model/derive";
 import { MIN_SCORE_N, SAARANG_END, SAARANG_START, type Score } from "@/lib/model/peerfest";
+import { FestScraper } from "@/components/peerfest/FestScraper";
 
 const INPUT = "h-9 w-full rounded-lg border border-border bg-background px-2 text-sm disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 const BTN = "min-h-9 rounded-lg border border-border px-3 text-xs hover:bg-border/40 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
@@ -177,6 +178,28 @@ function SponsorDrawer({ fest, disabled, onClose, onDone }: { fest: FestRow; dis
   );
 }
 
+function ScrapeDialog({ fests, onClose }: { fests: { id: string; name: string }[]; onClose: () => void }) {
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-background/80 p-4 sm:p-8"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add sponsors from a link"
+        onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
+        className="w-full max-w-3xl space-y-3"
+      >
+        <div className="flex justify-end">
+          <button type="button" autoFocus className={BTN} onClick={onClose}>Close</button>
+        </div>
+        <FestScraper role="head" fests={fests} />
+      </div>
+    </div>
+  );
+}
+
 const pct = (x: number | null): string => (x === null ? "-" : `${Math.round(x * 1000) / 10}%`);
 
 function ScoreCells({ s }: { s: Score }) {
@@ -203,6 +226,7 @@ export function PeerFestBoard({ board, locked }: { board: PeerBoard; locked: boo
   const [msg, setMsg] = useState<Msg>(null);
   const [editing, setEditing] = useState<FestRow | "new" | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [scrapeOpen, setScrapeOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const open = board.fests.find((f) => f.id === openId) ?? null;
   const off = locked || pending;
@@ -238,7 +262,10 @@ export function PeerFestBoard({ board, locked }: { board: PeerBoard; locked: boo
       <section className="space-y-3 rounded-[16px] border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">Peer fests</h2>
-          <button type="button" className={BTN} disabled={off} onClick={() => setEditing("new")}>Add fest</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={BTN} disabled={off} onClick={() => setScrapeOpen(true)}>Add sponsors from a link</button>
+            <button type="button" className={BTN} disabled={off} onClick={() => setEditing("new")}>Add fest</button>
+          </div>
         </div>
         {editing ? (
           <FestForm key={editing === "new" ? "new" : editing.id} fest={editing === "new" ? null : editing} board={board} disabled={off} onDone={done} onCancel={() => setEditing(null)} />
@@ -332,6 +359,7 @@ export function PeerFestBoard({ board, locked }: { board: PeerBoard; locked: boo
       </section>
 
       {open ? <SponsorDrawer fest={open} disabled={off} onClose={() => setOpenId(null)} onDone={done} /> : null}
+      {scrapeOpen ? <ScrapeDialog fests={board.fests.map((f) => ({ id: f.id, name: f.name }))} onClose={() => setScrapeOpen(false)} /> : null}
     </div>
   );
 }

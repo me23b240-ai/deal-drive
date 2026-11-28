@@ -7,6 +7,8 @@ import { clauseText, isRuleJson } from "../../domain/rules-engine";
 import type { Badge } from "../../domain/initiatives";
 import type { Experiment } from "../../model/derive";
 import { getInitiativeStatuses } from "./initiatives";
+import { getCreatorCounts } from "./crm-creators";
+import { confirmedOf, creatorsNote } from "../../domain/creators-bet";
 import { fetchAll, num } from "./page";
 import { getPlanModel } from "./plan";
 import { listTeam } from "./team";
@@ -79,6 +81,7 @@ export async function getInitiativeBoard(ctx: Ctx): Promise<InitiativeBoard> {
     listTeam(ctx.eventId),
   ]);
   const nameOf = new Map(team.map((m) => [m.id, m.name]));
+  const creatorNote = creatorsNote(confirmedOf(await getCreatorCounts(ctx)));
   const byId = new Map(rows.map((r) => [String(r.id), r]));
 
   const cards = statuses.map((s): InitiativeCardData => {
@@ -89,7 +92,7 @@ export async function getInitiativeBoard(ctx: Ctx): Promise<InitiativeBoard> {
       code: s.code,
       name: s.name,
       badge: s.badge,
-      reason: s.reason,
+      reason: s.code === "bet-3" ? `${s.reason} ${creatorNote}` : s.reason,
       concept: asText(row.concept) ?? CONCEPTS[s.code] ?? null,
       owner: ownerId ? (nameOf.get(ownerId) ?? null) : null,
       startDate: asDate(row.planned_start),

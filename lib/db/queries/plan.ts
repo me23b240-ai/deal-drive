@@ -15,6 +15,8 @@ import {
 import { PLAN_END, PLAN_START, buildPlanState, leadSupply, type BrandRow, type LeadSupply, type SignedDeal } from "../../model/derive";
 import { DEFAULT_SETTINGS, mergeSettings, projectPlan, type ModelSettings, type PlanProjection, type PlanState } from "../../model/projection";
 import { fetchAll, num } from "./page";
+import { applyObserved, type SegmentNote } from "../../model/observed";
+import { getAssumptions } from "./settings";
 
 type SettingsPatch = Parameters<typeof mergeSettings>[0];
 
@@ -23,6 +25,23 @@ export function getPlanSettings(ctx: Ctx, patch: SettingsPatch = {}): ModelSetti
   const stored = ctx.event.model_assumptions.plan;
   const base = stored && typeof stored === "object" ? mergeSettings(stored as SettingsPatch, DEFAULT_SETTINGS) : DEFAULT_SETTINGS;
   return mergeSettings(patch, base);
+}
+
+/** Stored plan settings, with observed rates swapped in when the Settings toggle is on. */
+async function observedAdjust(ctx: Ctx): Promise<{ settings: ModelSettings; notes: SegmentNote[] }> {
+  const stored = getPlanSettings(ctx);
+  if (!getAssumptions(ctx).use_observed) return { settings: stored, notes: [] };
+  const rows = await fetchAll<Record<string, unknown>>("v_warmth_funnel", "*", { event_id: ctx.eventId });
+  return applyObserved(
+    stored,
+    rows.map((r) => ({
+      warmth: String(r.warmth),
+      outreached: num(r.outreached),
+      responded: num(r.responded),
+      prospective_or_better: num(r.prospective_or_better),
+      converted: num(r.converted),
+    })),
+  );
 }
 
 export async function getBrandRows(ctx: Ctx): Promise<BrandRow[]> {
@@ -77,6 +96,7 @@ export type PlanModel = {
   attribution: Attribution;
   leadSupply: LeadSupply;
   planStart: string;
+  observedNotes?: SegmentNote[];
   planEnd: string;
 };
 
@@ -84,7 +104,8 @@ export type PlanModel = {
 export async function getPlanModel(ctx: Ctx, patch: SettingsPatch = {}): Promise<PlanModel> {
   requireHead(ctx);
   const [brands, signed] = await Promise.all([getBrandRows(ctx), getSignedDeals(ctx)]);
-  const settings = getPlanSettings(ctx, patch);
+  const adj = await observedAdjust(ctx);
+  const settings = mergeSettings(patch, adj.settings);
   const state = buildPlanState(brands, signed);
   return {
     settings,
@@ -93,6 +114,7 @@ export async function getPlanModel(ctx: Ctx, patch: SettingsPatch = {}): Promise
     attribution: attributeStretch(state, settings),
     leadSupply: leadSupply(brands, settings),
     planStart: PLAN_START,
+    observedNotes: adj.notes,
     planEnd: PLAN_END,
   };
 }

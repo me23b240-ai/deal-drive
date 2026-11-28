@@ -63,7 +63,7 @@ export function Modal(props: {
   open: boolean;
   onClose: () => void;
   title: string;
-  side?: boolean;
+  side?: boolean; wide?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -76,7 +76,7 @@ export function Modal(props: {
 
   const shape = props.side
     ? "m-0 ml-auto h-dvh max-h-dvh w-[min(100vw,520px)] rounded-none border-y-0 border-r-0"
-    : "m-auto max-h-[90dvh] w-[min(92vw,480px)] rounded-[16px]";
+    : props.wide ? "m-auto max-h-[90dvh] w-[min(94vw,860px)] rounded-[16px]" : "m-auto max-h-[90dvh] w-[min(92vw,480px)] rounded-[16px]";
 
   return (
     <dialog

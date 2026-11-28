@@ -1,12 +1,13 @@
 import { requireHead } from "../guards";
 import type { Ctx, TeamGoal, WarmthFunnelRow } from "../../types";
 import { formatInr } from "../../domain/money";
-import type { ProjectionResult } from "../../model/projection";
-import { getGateReport, getPlanModel, type GateReport, type PlanModel } from "./plan";
+import { OBSERVED_MIN_N } from "../../model/observed";
+import type { ModelSettings, ProjectionResult } from "../../model/projection";
+import { getGateReport, getPlanModel, getPlanSettings, type GateReport, type PlanModel } from "./plan";
 import { getTeamGoals } from "./settings";
 import { getWarmthFunnel } from "./views";
 
-export const MIN_OBSERVED_N = 30;
+export const MIN_OBSERVED_N = OBSERVED_MIN_N;
 
 export type ModelRow = {
   key: string;
@@ -90,7 +91,7 @@ export function workedExample(model: PlanModel): string[] {
   return out;
 }
 
-export function observedRows(model: PlanModel, warmth: WarmthFunnelRow[]): ObservedRow[] {
+export function observedRows(model: PlanModel, warmth: WarmthFunnelRow[], assumed: ModelSettings = model.settings): ObservedRow[] {
   const out: ObservedRow[] = [];
   for (const seg of ["warm", "other"] as const) {
     const w = warmth.find((r) => r.warmth === seg);
@@ -98,8 +99,8 @@ export function observedRows(model: PlanModel, warmth: WarmthFunnelRow[]): Obser
     const r = Number(w?.responded ?? 0);
     const p = Number(w?.prospective_or_better ?? 0);
     const c = Number(w?.converted ?? 0);
-    const b = model.settings.base[seg];
-    const t = model.settings.stretch[seg];
+    const b = assumed.base[seg];
+    const t = assumed.stretch[seg];
     const mk = (metric: string, base: number, stretch: number, top: number, den: number): ObservedRow => ({
       segment: seg,
       metric,
@@ -131,7 +132,7 @@ export async function getPlanView(ctx: Ctx): Promise<PlanView> {
     model,
     rows: buildModelRows(model),
     example: workedExample(model),
-    observed: observedRows(model, warmth),
+    observed: observedRows(model, warmth, getPlanSettings(ctx)),
     gates,
     goals,
   };

@@ -210,9 +210,9 @@ export function DatesForm({ data, locked }: { data: SettingsData; locked: boolea
       </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={obs} disabled={s.disabled} onChange={(e) => setObs(e.target.checked)} className="h-4 w-4 accent-[#2dd4bf]" />
-        Use observed rates where n is at least 30 outreached
+        Use observed rates for any segment with at least 20 outreached
       </label>
-      <p className="text-xs text-approx">Saved as settings. New payment rows and the Plan tab do not read the due dates or this toggle yet (foundation change pending).</p>
+      <p className="text-xs text-muted">With the toggle on, the Plan tab and the scenarios use observed rates for segments with 20 or more outreached and keep the assumed rates for the rest. Payment due dates apply to new payment rows.</p>
       <button type="button" className={BTN} disabled={s.disabled} onClick={() => void s.send({ section: "dates", bundleStart: bs, bundleStop: be, prefestDue: pre, postfestDue: post, useObserved: obs }, "Dates saved.")}>Save dates</button>
       <Note msg={s.msg} locked={locked} />
     </div>

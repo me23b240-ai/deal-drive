@@ -9,9 +9,12 @@ type Preview = { source: "page" | "text" | "image"; finalUrl: string | null; nee
 type Row = Cand & { pick: boolean };
 type Api<T> = { ok: boolean; data?: T; error?: string };
 
-const INPUT = "w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-teal-500 focus:outline-none";
-const BTN = "rounded-md bg-teal-500 px-3 py-2 text-sm font-semibold text-slate-950 hover:bg-teal-400 disabled:opacity-50";
-const BTN2 = "rounded-md border border-slate-600 px-3 py-2 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50";
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
+const INPUT = `h-9 w-full rounded-lg border border-border bg-background px-2 text-sm text-foreground placeholder:text-muted disabled:opacity-50 ${FOCUS}`;
+const TEXTAREA = `min-h-28 w-full rounded-lg border border-border bg-background px-2 py-2 text-sm text-foreground placeholder:text-muted disabled:opacity-50 ${FOCUS}`;
+const BTN = `min-h-11 rounded-[16px] bg-accent px-4 text-sm font-medium text-background disabled:opacity-50 focus-visible:outline-offset-2 ${FOCUS}`;
+const BTN2 = `inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs hover:bg-border/40 disabled:opacity-50 ${FOCUS}`;
+const CHIP = "shrink-0 rounded-full border px-2 py-0.5 text-xs";
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -97,48 +100,70 @@ export function FestScraper({ role, fests }: { role: Role; fests: { id: string; 
     r.existsAs === "crm" ? "Already a company" : r.existsAs === "lead" ? "Already a lead" : r.existsAs === "this_fest" ? "Already listed here" : null;
 
   return (
-    <div className="space-y-4 rounded-xl border border-slate-700 bg-slate-950 p-4 text-slate-100">
+    <div className="space-y-4 rounded-[16px] border border-border bg-card p-5 text-foreground">
       <div>
-        <div className="text-sm font-semibold text-white">Add sponsors from a fest link</div>
-        <div className="text-xs text-slate-400">Paste the sponsors page. You review the names before anything is saved.</div>
+        <h2 className="text-sm font-semibold">Add sponsors from a fest link</h2>
+        <p className="text-xs text-muted">Paste the sponsors page. You review the names before anything is saved.</p>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2">
-        <select className={INPUT} value={festId} onChange={(e) => setFestId(e.target.value)}>
-          {fests.map((f) => (
-            <option key={f.id} value={f.id}>{f.name}</option>
-          ))}
-          <option value="new">New fest...</option>
-        </select>
-        <input className={INPUT} placeholder="https://fest-site.com/sponsors" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="fs-fest" className="text-xs text-muted">Fest</label>
+          <select id="fs-fest" className={INPUT} value={festId} onChange={(e) => setFestId(e.target.value)}>
+            {fests.map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+            <option value="new">New fest...</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="fs-url" className="text-xs text-muted">Sponsors page link</label>
+          <input id="fs-url" className={INPUT} placeholder="https://fest-site.com/sponsors" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </div>
       </div>
 
       {festId === "new" && (
-        <div className="grid gap-2 sm:grid-cols-4">
-          <input className={INPUT} placeholder="Fest name" value={newFest.name} onChange={(e) => setNewFest({ ...newFest, name: e.target.value })} />
-          <select className={INPUT} value={newFest.tier} onChange={(e) => setNewFest({ ...newFest, tier: e.target.value })}>
-            <option value="iit">IIT</option>
-            <option value="iim">IIM</option>
-            <option value="other">Other</option>
-          </select>
-          <input className={INPUT} placeholder="City" value={newFest.city} onChange={(e) => setNewFest({ ...newFest, city: e.target.value })} />
-          <input className={INPUT} type="date" value={newFest.startsOn} onChange={(e) => setNewFest({ ...newFest, startsOn: e.target.value })} />
+        <div className="grid gap-3 sm:grid-cols-4">
+          <div>
+            <label htmlFor="fs-name" className="text-xs text-muted">Fest name</label>
+            <input id="fs-name" className={INPUT} placeholder="Fest name" value={newFest.name} onChange={(e) => setNewFest({ ...newFest, name: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="fs-tier" className="text-xs text-muted">Tier</label>
+            <select id="fs-tier" className={INPUT} value={newFest.tier} onChange={(e) => setNewFest({ ...newFest, tier: e.target.value })}>
+              <option value="iit">IIT</option>
+              <option value="iim">IIM</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="fs-city" className="text-xs text-muted">City</label>
+            <input id="fs-city" className={INPUT} placeholder="City" value={newFest.city} onChange={(e) => setNewFest({ ...newFest, city: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="fs-start" className="text-xs text-muted">Starts on</label>
+            <input id="fs-start" className={INPUT} type="date" value={newFest.startsOn} onChange={(e) => setNewFest({ ...newFest, startsOn: e.target.value })} />
+          </div>
         </div>
       )}
 
-      <button className={BTN} disabled={busy || !url.trim() || (festId === "new" && !newFest.name.trim())} onClick={() => find({})}>
+      <button type="button" className={BTN} disabled={busy || !url.trim() || (festId === "new" && !newFest.name.trim())} onClick={() => find({})}>
         {busy ? "Reading..." : "Find sponsors"}
       </button>
 
       {preview?.needsRender && (
-        <div className="space-y-2 rounded-lg border border-amber-600/50 bg-amber-950/30 p-3">
-          <div className="text-sm text-amber-200">{preview.message}</div>
-          <textarea className={`${INPUT} h-28`} placeholder="Paste the page text here" value={pasted} onChange={(e) => setPasted(e.target.value)} />
+        <div className="space-y-2 rounded-[16px] border border-approx/40 bg-approx/10 p-4">
+          <p className="flex items-start gap-2 text-sm text-approx">
+            <span aria-hidden className="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-approx" />
+            {preview.message}
+          </p>
+          <label htmlFor="fs-pasted" className="sr-only">Page text</label>
+          <textarea id="fs-pasted" className={TEXTAREA} placeholder="Paste the page text here" value={pasted} onChange={(e) => setPasted(e.target.value)} />
           <div className="flex flex-wrap items-center gap-2">
-            <button className={BTN2} disabled={busy || !pasted.trim()} onClick={() => find({ text: pasted })}>Read pasted text</button>
-            <label className={`${BTN2} cursor-pointer`}>
+            <button type="button" className={BTN2} disabled={busy || !pasted.trim()} onClick={() => find({ text: pasted })}>Read pasted text</button>
+            <label className={`${BTN2} cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-accent`}>
               Upload a screenshot
-              <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void onImage(e.target.files?.[0])} />
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void onImage(e.target.files?.[0])} />
             </label>
           </div>
         </div>
@@ -146,28 +171,38 @@ export function FestScraper({ role, fests }: { role: Role; fests: { id: string; 
 
       {rows.length > 0 && (
         <div className="space-y-2">
-          <div className="text-xs text-slate-400">
+          <p className="text-xs text-muted">
             {rows.length} names found{preview?.dropped ? `, ${preview.dropped} dropped because they were not in the page text` : ""}.
             {preview?.source === "image" ? " Read from a screenshot: check each spelling." : ""}
-          </div>
-          <div className="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-800 p-2">
+          </p>
+          <div className="max-h-72 space-y-1 overflow-y-auto rounded-[16px] border border-border p-2">
             {rows.map((r, i) => (
-              <div key={i} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={r.pick} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, pick: e.target.checked } : x)))} />
-                <input className={`${INPUT} py-1`} value={r.name} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                <span className="w-36 shrink-0 truncate text-xs text-slate-400">{r.tier ?? ""}</span>
-                {label(r) && <span className="shrink-0 rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">{label(r)}</span>}
-                {r.seenAtOtherFests > 0 && <span className="shrink-0 rounded bg-teal-900/60 px-2 py-0.5 text-[11px] text-teal-300">At {r.seenAtOtherFests} other fest{r.seenAtOtherFests > 1 ? "s" : ""}</span>}
+              <div key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  aria-label={`Include ${r.name}`}
+                  className="h-4 w-4 accent-[#2dd4bf]"
+                  checked={r.pick}
+                  onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, pick: e.target.checked } : x)))}
+                />
+                <input aria-label={`Name ${i + 1}`} className={`${INPUT} min-w-[12rem] flex-1`} value={r.name} onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                <span className="w-28 shrink-0 truncate text-xs text-muted">{r.tier ?? ""}</span>
+                {label(r) && <span className={`${CHIP} border-border text-muted`}>{label(r)}</span>}
+                {r.seenAtOtherFests > 0 && <span className={`${CHIP} border-accent/40 text-accent`}>At {r.seenAtOtherFests} other fest{r.seenAtOtherFests > 1 ? "s" : ""}</span>}
               </div>
             ))}
           </div>
-          <button className={BTN} disabled={busy || !rows.some((r) => r.pick)} onClick={add}>
+          <button type="button" className={BTN} disabled={busy || !rows.some((r) => r.pick)} onClick={add}>
             Add {rows.filter((r) => r.pick).length} sponsors
           </button>
         </div>
       )}
 
-      {msg && <div className={msg.kind === "ok" ? "text-sm text-teal-400" : "text-sm text-red-400"}>{msg.text}</div>}
+      {msg && (
+        <p role={msg.kind === "ok" ? "status" : "alert"} className={msg.kind === "ok" ? "text-sm text-success" : "text-sm text-danger"}>
+          {msg.text}
+        </p>
+      )}
     </div>
   );
 }

@@ -104,6 +104,7 @@ async function main(): Promise<void> {
   check("new bet names are seeded", /MoU/.test(names) && /Warm network/.test(names) && /Offer design/.test(names) && /Referral/.test(names) && /Lead engine/.test(names), names);
   for (const i of inits) console.log(`INFO ${i.code} ${i.badge}: ${i.reason}`);
   const bet5 = inits.find((i) => i.code === "bet-5");
+  check("bet-5 shows STOP when the cold test is met", bet5?.badge === "STOP", bet5?.reason ?? "");
   if (bet5?.experiment) {
     const e = bet5.experiment;
     console.log(`INFO bet-5 experiment: personalised ${e.personalised.reached}/${e.personalised.n}, template ${e.template.reached}/${e.template.n}, directional only=${e.directionalOnly}`);

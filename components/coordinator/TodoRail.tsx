@@ -44,11 +44,6 @@ export function TodoRail({ needs, tasks, today, locked }: { needs: NeedsUpdateRo
       <div className={`${CARD} p-4`}>
         <TasksList tasks={tasks} today={today} locked={locked} />
       </div>
-
-      <section className={`${CARD} p-4`} aria-label="Assistant">
-        <h2 className="text-sm font-semibold">Assistant</h2>
-        <p className="mt-2 text-sm text-muted">The Growth Analyst chat is added in the chatbot step.</p>
-      </section>
     </aside>
   );
 }

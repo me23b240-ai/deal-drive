@@ -92,7 +92,7 @@ export default async function CoordinatorPage({ searchParams }: { searchParams: 
               <a className="text-sm text-accent underline" href="/coordinator/peer-fests">
                 Peer fests
               </a>
-              <a className="text-sm text-accent underline" href="/coordinator/intros">
+              <a className="text-sm text-accent underline" href="/coordinator/creators">
                 Intro log
               </a>
               <EodDialog state={eod} locked={ctx.isLocked} />
