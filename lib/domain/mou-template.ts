@@ -4,8 +4,8 @@ import { TERMS_LABELS, type PaymentTerms } from "./payments";
 /** Everything legal in this file is a placeholder. Replace it with cleared wording before any MoU is used. */
 export const MOU_BANNER = "Template wording pending clearance";
 export const POST_EVENT_REPORT_LINE = "Post-event report";
-export const DELIVERY_WINDOW_PLACEHOLDER = "[Delivery window: to be confirmed with Cul-Ad before use]";
-export const CLAUSES_PLACEHOLDER = "[Clause wording pending clearance. Insert the approved terms here.]";
+export const DELIVERY_WINDOW_PLACEHOLDER = "";
+export const CLAUSES_PLACEHOLDER = "[Payment schedule to be approved by IITMSTACT before sending]";
 
 export type MouFields = {
   brandName: string;
@@ -64,4 +64,11 @@ export function validateMou(f: MouFields): Record<string, string> {
   if (!DAY.test(f.proformaDueDate)) e.proformaDueDate = "Enter the pre-fest due date.";
   else if (DAY.test(f.mouDate) && f.proformaDueDate < f.mouDate) e.proformaDueDate = "The due date can't be before the MoU date.";
   return e;
+}
+export function deriveStatePin(address: string): string {
+  const m = address.match(/\b[1-9]\d{2}\s?\d{3}\b/);
+  if (!m) return "";
+  const pin = m[0].replace(/\s/, "");
+  const parts = address.slice(0, m.index).split(",").map((s) => s.trim()).filter(Boolean);
+  return [parts[parts.length - 1] ?? "", pin].filter(Boolean).join(" - ");
 }

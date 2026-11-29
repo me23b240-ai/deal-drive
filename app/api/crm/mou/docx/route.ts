@@ -1,3 +1,4 @@
+import { deriveStatePin } from "@/lib/domain/mou-template";
 import { apiFail } from "@/lib/api/respond";
 import { ValidationError } from "@/lib/db/errors";
 import { getCtx } from "@/lib/db/queries/ctx";
@@ -19,12 +20,13 @@ export async function GET(req: Request) {
     const f = state.fields;
     const first = Object.values(validateMou(f))[0];
     if (first) throw new ValidationError(first);
-    if (!f.statePin?.trim()) throw new ValidationError("Add the state and PIN code, save, then download the Word file.");
+    const statePin = f.statePin?.trim() || deriveStatePin(f.officialAddress);
+    if (!statePin) throw new ValidationError("Add a 6-digit PIN code at the end of the official address, then download.");
 
     const doc: DocFields = {
       companyName: f.brandName,
       address: f.officialAddress,
-      statePin: f.statePin,
+      statePin,
       tagName: f.tagline || f.brandName,
       brandName: f.brandName,
       deliverables: [...f.deliverables.map((d) => (d.qty > 1 ? `${d.qty} x ${d.name}` : d.name)), POST_EVENT_REPORT_LINE],
