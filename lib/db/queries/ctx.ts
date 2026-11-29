@@ -28,6 +28,9 @@ export const getCtx = cache(async (routeRole?: DemoRole): Promise<Ctx> => {
     isCloser = mine?.is_closer ?? false;
   }
 
+  if (role === "head") memberId = null;
+
+
   return {
     eventId: info.id,
     event: info,
