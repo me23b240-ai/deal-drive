@@ -21,7 +21,7 @@ const isDate = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v);
 async function insertAction(ctx: Ctx, kind: ActionKind, payload: Record<string, unknown>, summary: string): Promise<ProposedAction> {
   const { data, error } = await getServiceClient()
     .from("ai_actions")
-    .insert({ event_id: ctx.eventId, kind, payload, summary, proposed_by: ctx.memberId, proposed_by_role: ctx.role })
+    .insert({ event_id: ctx.eventId, kind, payload, summary, proposed_by: ctx.role === "coordinator" ? ctx.memberId : null, proposed_by_role: ctx.role })
     .select("id")
     .single();
   if (error) throw new Error(`ai_actions: ${error.message}`);
@@ -108,7 +108,7 @@ async function execute(ctx: Ctx, kind: ActionKind, p: Record<string, unknown>): 
       await setFollowUp(ctx, s(p.brandId), s(p.date));
       return;
     case "nudge_deal":
-      await nudgeDeal(ctx, s(p.dealId));
+      await nudgeDeal(ctx.role === "head" ? { ...ctx, memberId: await ownerOfDeal(s(p.dealId)) } : ctx, s(p.dealId));
       return;
   }
 }
@@ -146,4 +146,8 @@ export async function resolveAction(ctx: Ctx, id: string, decision: "confirm" | 
     throw e;
   }
   return { status: "confirmed", summary: String(row.summary) };
+}
+async function ownerOfDeal(dealId: string): Promise<string | null> {
+  const { data } = await getServiceClient().from("deals").select("owner_id").eq("id", dealId).maybeSingle();
+  return data?.owner_id ? String(data.owner_id) : null;
 }
