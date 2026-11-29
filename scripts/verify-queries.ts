@@ -126,6 +126,14 @@ async function main(): Promise<void> {
   check("peer-fest research decision exists after the plan starts", decisions.some((d) => d.id === "peerfest-research") || ctx.todayIst < "2026-12-03", "", true);
   for (const d of decisions) console.log(`INFO [${d.severity}] ${d.id}: ${d.title}`);
 
+  const { getCreatorCounts } = await import("../lib/db/queries/crm-creators");
+  const { confirmedOf } = await import("../lib/domain/creators-bet");
+  const confirmedRaw: unknown = confirmedOf(await getCreatorCounts(ctx));
+  if (typeof confirmedRaw === "number") {
+    const wants = confirmedRaw === 0 && ctx.todayIst >= "2026-12-04";
+    const has = decisions.some((d) => /creators/i.test(d.title));
+    check("bet 3 creators decision shows only with 0 confirmed on or after 4 Dec", wants === has, `confirmed ${confirmedRaw}, decision ${has}`, true);
+  } else console.log("INFO confirmedOf does not return a number: creators decision check skipped");
   console.log("--- v2 screens");
   const fests = await getPeerFestBoard(ctx);
   check("12 peer fests", fests.fests.length === 12, `got ${fests.fests.length} (run npm run seed:peerfests)`, true);

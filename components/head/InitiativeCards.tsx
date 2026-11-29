@@ -67,6 +67,14 @@ function Card({ c, locked }: { c: InitiativeCardData; locked: boolean }) {
         <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${BADGE[c.badge] ?? ""}`}>{c.badge}</span>
       </header>
       <p className="text-sm text-muted">{c.reason}</p>
+      {c.creatorsConfirmed !== null ? (
+        <p>
+          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${c.creatorsConfirmed > 0 ? "border-success/40 text-success" : "border-approx/40 text-approx"}`}>
+            <span aria-hidden className={`inline-block h-2 w-2 rounded-full ${c.creatorsConfirmed > 0 ? "bg-success" : "bg-approx"}`} />
+            creators confirmed: {c.creatorsConfirmed}
+          </span>
+        </p>
+      ) : null}
       {c.concept ? <p className="text-sm">{c.concept}</p> : null}
 
       <dl className="grid grid-cols-2 gap-3 text-sm">

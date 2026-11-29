@@ -48,7 +48,7 @@ export type InitiativeCardData = {
   name: string;
   badge: Badge;
   reason: string;
-  concept: string | null;
+  creatorsConfirmed: number | null; concept: string | null;
   owner: string | null;
   startDate: string | null;
   endDate: string | null;
@@ -81,7 +81,7 @@ export async function getInitiativeBoard(ctx: Ctx): Promise<InitiativeBoard> {
     listTeam(ctx.eventId),
   ]);
   const nameOf = new Map(team.map((m) => [m.id, m.name]));
-  const creatorNote = creatorsNote(confirmedOf(await getCreatorCounts(ctx)));
+  const creatorCounts = await getCreatorCounts(ctx); const confirmedRaw: unknown = confirmedOf(creatorCounts); const creatorsConfirmed = typeof confirmedRaw === "number" ? confirmedRaw : null; const creatorNote = creatorsNote(confirmedOf(creatorCounts));
   const byId = new Map(rows.map((r) => [String(r.id), r]));
 
   const cards = statuses.map((s): InitiativeCardData => {
@@ -93,7 +93,7 @@ export async function getInitiativeBoard(ctx: Ctx): Promise<InitiativeBoard> {
       name: s.name,
       badge: s.badge,
       reason: s.code === "bet-3" ? `${s.reason} ${creatorNote}` : s.reason,
-      concept: asText(row.concept) ?? CONCEPTS[s.code] ?? null,
+      creatorsConfirmed: s.code === "bet-3" ? creatorsConfirmed : null, concept: asText(row.concept) ?? CONCEPTS[s.code] ?? null,
       owner: ownerId ? (nameOf.get(ownerId) ?? null) : null,
       startDate: asDate(row.planned_start),
       endDate: asDate(row.planned_end),

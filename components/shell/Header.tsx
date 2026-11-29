@@ -1,6 +1,8 @@
 import { EventSwitch } from "@/components/shell/EventSwitch";
 import { MemberPicker } from "@/components/shell/MemberPicker";
 import { RoleToggle } from "@/components/shell/RoleToggle";
+import { ResetDemoButton } from "@/components/shell/ResetDemoButton";
+import { resetEnabled } from "@/lib/seed/reset-plan";
 import { getCtx } from "@/lib/db/queries/ctx";
 import { coordinatorsOf, listTeam } from "@/lib/db/queries/team";
 import type { DemoRole } from "@/lib/session";
@@ -24,6 +26,7 @@ export async function Header(props: { role: DemoRole; eventId?: string; memberId
               memberId={ctx.memberId}
             />
           ) : null}
+          {resetEnabled(process.env) && ctx.eventId === "saarang-2027" && !ctx.isLocked ? <ResetDemoButton /> : null}
           <RoleToggle role={props.role} />
         </div>
       </header>

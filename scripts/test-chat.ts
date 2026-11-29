@@ -7,10 +7,11 @@ const BASE = process.env.CHAT_URL ?? "http://localhost:3000";
 type Reply = { reply: string; actions: unknown[]; trace: { tool: string; ok: boolean }[] };
 type Case = { name: string; turns: string[]; expect: RegExp[]; forbid?: RegExp[]; tools?: string[]; wantAction?: boolean };
 
-// Expected values assume the untouched Saarang seed (SIM): base cash 14.9L, stretch cash 25.0L, 35 warm leads short of stretch.
+// Expected values assume the untouched Saarang seed (SIM) with "Use observed rates" OFF: floor 7,42,500, base cash 14,90,063, stretch cash 24,99,094 (25.0L), stretch signed 35,07,500, 35 warm leads short of stretch.
 const CASES: Case[] = [
   { name: "grounded: gates", turns: ["Are we on track against the 7 Dec gate?"], expect: [/gate/i, /base/i], tools: ["get_gates_status"] },
   { name: "current plan: stretch and lead gap", turns: ["What is our stretch cash target and how many more warm leads do we need to reach it?"], expect: [/25\.0|24,99,094/, /\b35\b/], tools: ["get_lead_supply"] },
+  { name: "plan numbers: floor, base and stretch", turns: ["Give me the floor, base and stretch cash before the fest, and the stretch signed amount."], expect: [/7\.4|7,42,500/, /14\.9|14,90,063/, /25\.0|24,99,094/, /35\.1|35\.0\d?|35,07,500/] },
   { name: "what-if: prefest 65%", turns: ["What happens to base cash if pre-fest share drops to 65%?"], expect: [/12\.9/], tools: ["run_projection"] },
   { name: "calculation", turns: ["If open prospects close at 30% instead of 25%, how much more signed value is that?"], expect: [/\d/], tools: ["calculate"] },
   { name: "bets and badges", turns: ["Which bets should I scale, change or stop?"], expect: [/stop/i, /bet/i], tools: ["get_initiative_status"] },
